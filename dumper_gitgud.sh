@@ -817,8 +817,8 @@ done
 if [[ -f boot.img ]]; then
     # Extract 'ikconfig'
     echo "Extracting 'ikconfig'..."
-    while true; do ${EXTRACT_IKCONFIG} boot.img > ikconfig && break; done || {
-        echo "[ERROR] Failed to generate 'ikconfig'"
+    ${EXTRACT_IKCONFIG} boot.img > ikconfig || {
+        echo "[ERROR] Failed to generate 'ikconfig'" && exit 1
     }
 
     # Generate non-stack symbols
