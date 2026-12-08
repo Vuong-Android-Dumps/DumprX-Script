@@ -1357,7 +1357,9 @@ commit_and_push(){
 		git add -- '*.apk'
 		git commit -sm "${codename}: Add apps" -m "for ${description}" >/dev/null
 		echo "[INFO] Pushing apps..."
-		git push -u origin "${branch}"
+		while true; do
+		    git push -u origin "${branch}" && break
+		done
 	fi
 
 	for i in "${DIRS[@]}"; do
