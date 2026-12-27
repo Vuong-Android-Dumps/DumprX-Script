@@ -578,7 +578,7 @@ elif ${BIN_7ZZ} l -ba "${FILEPATH}" | grep ".pac$" 2>/dev/null || [[ $(find "${T
 	for file in ${pac_list}; do
 		uv run -q --with crcmod "${PACEXTRACTOR}" "${file}" $(pwd)
 	done
-	if [[ -f super.img ]]; then
+	if [[ -f super.img ]] || [[ $(find . -maxdepth 1 -type f \( -name "super.[0-9]*.img" -o -name "*super*chunk*" \) | wc -l) -ge 1 ]]; then
 		superimage_extract || exit 1
 	fi
 elif ${BIN_7ZZ} l -ba "${FILEPATH}" | grep -q "system.bin" 2>/dev/null || [[ $(find "${TMPDIR}" -type f -name "system.bin" | wc -l) -ge 1 ]]; then
@@ -788,29 +788,40 @@ rm -rf "${TMPDIR:?}"/*
 # Extract and decompile device-tree blobs
 for image in boot vendor_boot vendor_kernel_boot init_boot recovery; do
     if [[ -f "${image}".img ]]; then
-        # Create working directories
-        mkdir -p "${image}/dtb" "${image}/dts"
+        # Create working directory without a pre-existing 'dtb' directory:
+        # magiskboot unpack writes a regular file named 'dtb' for header v2+
+        # boot images and traps with SIGILL if 'dtb' already exists as a dir.
+        rm -rf "${image}/dtb" "${image}/dts"
+        mkdir -p "${image}"
 
         # Unpack image's content
         echo "Extracting '${image}' content..."
 		cd "${image}"
         ${MAGISKBOOT} unpack ../"${image}.img" > /dev/null
-		cd -
+		cd - > /dev/null
 
         ## Retrive image's ramdisk, and extract it
 		ramdiskfile=$(find "${image}" -type f -name "ramdisk.cpio" | head -1)
-		${BIN_7ZZ} -snld x "${ramdiskfile}" -o"${image}/ramdisk" >> /dev/null 2>&1 || \
-			echo "Failed to extract ramdisk."
+		if [[ -n "${ramdiskfile}" ]]; then
+			rm -rf "${image}/ramdisk"
+			${BIN_7ZZ} -snld x -y "${ramdiskfile}" -o"${image}/ramdisk" >> /dev/null 2>&1 || \
+				echo "Failed to extract ramdisk."
+		fi
 
         ## Retrive recovery ramdisk, and extract it
 		recoveryramdiskfile=$(find "${image}" -type f -name "recovery.cpio" | head -1)
-		[[ ! -z "${recoveryramdiskfile}" ]] && {
-			${BIN_7ZZ} -snld x "${recoveryramdiskfile}" -o"${image}/recovery_ramdisk" >> /dev/null 2>&1 || \
+		[[ -n "${recoveryramdiskfile}" ]] && {
+			rm -rf "${image}/recovery_ramdisk"
+			${BIN_7ZZ} -snld x -y "${recoveryramdiskfile}" -o"${image}/recovery_ramdisk" >> /dev/null 2>&1 || \
 			echo "Failed to extract recovery ramdisk."
 		}
 
         ## Clean-up
 		rm -rf "${ramdiskfile}" "${recoveryramdiskfile}" "${image}/vendor_ramdisk"
+
+		# Remove any raw 'dtb' file unpacked by magiskboot before creating dtb/
+        rm -f "${image}/dtb"
+        mkdir -p "${image}/dtb" "${image}/dts"
 
         # Extract 'dtb' via 'extract-dtb'
         echo "Trying to extract device-tree(s) from '${image}'..." 
