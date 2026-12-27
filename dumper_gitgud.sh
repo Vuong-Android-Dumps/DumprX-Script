@@ -790,7 +790,6 @@ for image in boot vendor_boot vendor_kernel_boot init_boot recovery; do
 			${BIN_7ZZ} -snld x -y "${ramdiskfile}" -o"${image}/ramdisk" >> /dev/null 2>&1 || \
 				echo "Failed to extract ramdisk."
 		fi
-			echo "Failed to extract ramdisk."
 
         ## Retrive recovery ramdisk, and extract it
 		recoveryramdiskfile=$(find "${image}" -type f -name "recovery.cpio" | head -1)
@@ -803,7 +802,7 @@ for image in boot vendor_boot vendor_kernel_boot init_boot recovery; do
         ## Clean-up
 		rm -rf "${ramdiskfile}" "${recoveryramdiskfile}" "${image}/vendor_ramdisk"
 
-		# Remove any raw 'dtb' file unpacked by magiskboot before creating dtb/
+        # Remove any raw 'dtb' file unpacked by magiskboot before creating dtb/
         rm -f "${image}/dtb"
         mkdir -p "${image}/dtb" "${image}/dts"
 
