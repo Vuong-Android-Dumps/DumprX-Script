@@ -856,7 +856,7 @@ done
 if [[ -f boot.img ]]; then
     # Extract 'ikconfig'
     echo "Extracting 'ikconfig'..."
-    for i in {1..8}; do ${EXTRACT_IKCONFIG} boot.img > ikconfig && break; sleep 900; done || {
+    ${EXTRACT_IKCONFIG} boot.img > ikconfig || {
         echo "[ERROR] Failed to generate 'ikconfig'"
     }
 
