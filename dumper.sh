@@ -832,21 +832,22 @@ for image in boot vendor_boot vendor_kernel_boot init_boot recovery; do
         rm -rf "${image}/dtb/00_kernel"
 
         # Decompile blobs to 'dts' via 'dtc'
-        for dtb in $(find "${image}/dtb" -type f); do
-            dtc -q -I dtb -O dts "${dtb}" >> "${image}/dts/$(basename "${dtb}" | sed 's/\.dtb/.dts/')" || \
+        while IFS= read -r -d '' dtb; do
+            dtc -q -I dtb -O dts "${dtb}" >> "${image}/dts/$(basename -- "${dtb}" | sed 's/\.dtb/.dts/')" || \
                 echo "Failed to decompile device-tree blobs."
-        done
+        done < <(find "${image}/dtb" -type f -print0)
 
 		# If no device-tree were extracted or decompiled, delete the directories
-		if ! ls -A ${image}/dtb >> /dev/null 2>&1; then
+		if [[ -z "$(ls -A "${image}/dtb" 2>/dev/null)" ]]; then
 			rm -rf "${image}/dtb" "${image}/dts"
 		fi
 
 		# Create info.txt
-		[[ -f "${image}"/kernel ]] && echo "kernel: kernel" > ${image}/info.txt
-		[[ -d "${image}"/dtb ]] && echo "dtb: dtb/$(basename $(ls ${image}/dtb/01*.dtb))" >> ${image}/info.txt
-		[[ -d "${image}"/ramdisk ]] && echo "ramdisk: ramdisk/" >> ${image}/info.txt
-		[[ -d "${image}"/recovery_ramdisk ]] && echo "recovery_ramdisk: recovery_ramdisk/" >> ${image}/info.txt
+		[[ -f "${image}"/kernel ]] && echo "kernel: kernel" > "${image}/info.txt"
+		first_dtb=$(find "${image}/dtb" -maxdepth 1 -type f -name '01*.dtb' 2>/dev/null | head -1)
+		[[ -n "${first_dtb}" ]] && echo "dtb: dtb/$(basename -- "${first_dtb}")" >> "${image}/info.txt"
+		[[ -d "${image}"/ramdisk ]] && echo "ramdisk: ramdisk/" >> "${image}/info.txt"
+		[[ -d "${image}"/recovery_ramdisk ]] && echo "recovery_ramdisk: recovery_ramdisk/" >> "${image}/info.txt"
 		uv run ${BOOTIMG_INFO} "${image}.img" >> "${image}"/info.txt
 	fi
 done
